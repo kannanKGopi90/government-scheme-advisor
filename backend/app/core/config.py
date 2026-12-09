@@ -32,6 +32,14 @@ class Settings(BaseSettings):
     GEMINI_CHAT_MODEL: str = "gemini-2.5-pro"
     GEMINI_EMBEDDING_MODEL: str = "models/text-embedding-004"
 
+    # Storage (local fallback or S3/R2)
+    STORAGE_BACKEND: str = "local"
+    LOCAL_STORAGE_DIR: str = "/app/data/uploads"
+    S3_ENDPOINT_URL: str = ""
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
+    S3_BUCKET_NAME: str = "scheme-documents"
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]

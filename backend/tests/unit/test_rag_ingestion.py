@@ -1,0 +1,35 @@
+from app.rag.chunker import chunk_pages
+from app.rag.cleaner import clean_text
+from app.rag.embeddings import build_sparse_vector
+from app.rag.loader import LoadedPage
+
+
+def test_clean_text_strips_page_numbers_and_normalizes_whitespace() -> None:
+    raw = "ELIGIBILITY CRITERIA\r\n\r\n1.   Farmers   with  landholding.\nPage 2 of 10\n\n\nBenefits apply."
+    cleaned = clean_text(raw)
+    assert "Page 2 of 10" not in cleaned
+    assert "1. Farmers with landholding." in cleaned
+    assert "Benefits apply." in cleaned
+
+
+def test_chunk_pages_preserves_page_and_section_metadata() -> None:
+    pages = [
+        LoadedPage(
+            page_number=3,
+            text="ELIGIBILITY CRITERIA\nSmall and marginal farmers across India are eligible for ₹6,000 per year.",
+        )
+    ]
+    chunks = chunk_pages(pages, chunk_size=200, chunk_overlap=20)
+    assert len(chunks) >= 1
+    assert chunks[0].page_number == 3
+    assert chunks[0].section_title == "ELIGIBILITY CRITERIA"
+    assert chunks[0].chunk_index == 0
+    assert chunks[0].token_count > 0
+
+
+def test_build_sparse_vector_is_deterministic() -> None:
+    vec1 = build_sparse_vector("PM-KISAN farmer income support scheme Maharashtra")
+    vec2 = build_sparse_vector("PM-KISAN farmer income support scheme Maharashtra")
+    assert vec1.indices == vec2.indices
+    assert vec1.values == vec2.values
+    assert len(vec1.indices) > 0

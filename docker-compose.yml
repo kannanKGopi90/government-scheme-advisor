@@ -56,7 +56,31 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_started
+    volumes:
+      - uploads_data:/app/data/uploads
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: scheme_advisor_worker
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://advisor:advisor_dev_password@postgres:5432/scheme_advisor
+      REDIS_URL: redis://redis:6379/0
+      QDRANT_URL: http://qdrant:6333
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    volumes:
+      - uploads_data:/app/data/uploads
+    command: python -m app.workers.ingestion_worker
 
   frontend:
     build:
@@ -73,3 +97,4 @@ services:
 volumes:
   pg_data:
   qdrant_data:
+  uploads_data:
