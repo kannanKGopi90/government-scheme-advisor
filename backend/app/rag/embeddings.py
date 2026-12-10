@@ -17,9 +17,11 @@ _STOPWORDS = frozenset(
 
 def get_gemini_embeddings() -> GoogleGenerativeAIEmbeddings:
     settings = get_settings()
-    return GoogleGenerativeAIEmbeddings(
-        model=settings.GEMINI_EMBEDDING_MODEL,
-        google_api_key=settings.GEMINI_API_KEY,
+    return GoogleGenerativeAIEmbeddings.model_validate(
+        {
+            "model": settings.GEMINI_EMBEDDING_MODEL,
+            "google_api_key": settings.GEMINI_API_KEY,
+        }
     )
 
 

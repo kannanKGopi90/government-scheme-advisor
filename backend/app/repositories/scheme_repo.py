@@ -26,7 +26,7 @@ class SchemeRepository:
         if state:
             stmt = stmt.where(or_(SchemeModel.state == state, SchemeModel.level == "central"))
         if category:
-            stmt = stmt.where(SchemeModel.eligible_categories.any(category))
+            stmt = stmt.where(SchemeModel.eligible_categories.contains([category]))
         if q:
             stmt = stmt.where(SchemeModel.title.ilike(f"%{q}%"))
 
