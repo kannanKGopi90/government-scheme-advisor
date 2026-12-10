@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, EmailStr, Field
 
 from app.domain.enums import DocumentStatus, UserRole
 
@@ -100,7 +100,7 @@ class SchemeCreateRequest(BaseModel):
     max_income: int | None = Field(default=None, ge=0)
     min_age: int | None = Field(default=None, ge=0, le=120)
     max_age: int | None = Field(default=None, ge=0, le=120)
-    official_url: str | None = None
+    official_url: AnyHttpUrl | None = None
 
 
 class SchemeUpdateRequest(BaseModel):

@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, rate_limit_auth
 from app.api.schemas import (
     AuthResponse,
     LoginRequest,
@@ -33,7 +33,12 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
     )
 
 
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=AuthResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_auth)],
+)
 async def register(
     payload: RegisterRequest,
     response: Response,
@@ -46,7 +51,7 @@ async def register(
     return AuthResponse(user=UserResponse.model_validate(user), access_token=access_token)
 
 
-@router.post("/login", response_model=AuthResponse)
+@router.post("/login", response_model=AuthResponse, dependencies=[Depends(rate_limit_auth)])
 async def login(
     payload: LoginRequest,
     response: Response,
@@ -59,7 +64,7 @@ async def login(
     return AuthResponse(user=UserResponse.model_validate(user), access_token=access_token)
 
 
-@router.post("/refresh", response_model=RefreshResponse)
+@router.post("/refresh", response_model=RefreshResponse, dependencies=[Depends(rate_limit_auth)])
 async def refresh(
     response: Response,
     refresh_token: str | None = Cookie(default=None, alias=REFRESH_COOKIE_NAME),

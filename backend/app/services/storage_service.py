@@ -30,6 +30,13 @@ class StorageService:
             aws_secret_access_key=self.settings.S3_SECRET_ACCESS_KEY,
         )
 
+    def _safe_local_path(self, key: str) -> Path:
+        base_dir = Path(self.settings.LOCAL_STORAGE_DIR).resolve()
+        target = (base_dir / key).resolve()
+        if not target.is_relative_to(base_dir):
+            raise ValueError("Invalid storage key: path traversal detected.")
+        return target
+
     async def put_bytes(self, key: str, data: bytes, content_type: str = "application/pdf") -> str:
         if self._use_s3:
             client = self._s3_client()
@@ -42,7 +49,7 @@ class StorageService:
             )
             return key
 
-        target = Path(self.settings.LOCAL_STORAGE_DIR) / key
+        target = self._safe_local_path(key)
         target.parent.mkdir(parents=True, exist_ok=True)
         await asyncio.to_thread(target.write_bytes, data)
         return key
@@ -57,7 +64,7 @@ class StorageService:
             )
             return await asyncio.to_thread(resp["Body"].read)
 
-        target = Path(self.settings.LOCAL_STORAGE_DIR) / key
+        target = self._safe_local_path(key)
         return await asyncio.to_thread(target.read_bytes)
 
     async def delete(self, key: str) -> None:
@@ -70,6 +77,6 @@ class StorageService:
             )
             return
 
-        target = Path(self.settings.LOCAL_STORAGE_DIR) / key
+        target = self._safe_local_path(key)
         if target.exists():
             await asyncio.to_thread(target.unlink)
