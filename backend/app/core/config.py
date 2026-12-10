@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from functools import lru_cache
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,6 +33,26 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_CHAT_MODEL: str = "gemini-2.5-pro"
     GEMINI_EMBEDDING_MODEL: str = "models/text-embedding-004"
+
+    # Storage (local fallback or S3/R2)
+    STORAGE_BACKEND: str = "local"
+    LOCAL_STORAGE_DIR: str = "/app/data/uploads"
+    MAX_UPLOAD_BYTES: int = 25 * 1024 * 1024  # 25 MB
+    S3_ENDPOINT_URL: str = ""
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
+    S3_BUCKET_NAME: str = "scheme-documents"
+
+    @model_validator(mode="after")
+    def validate_production_secrets(self) -> Settings:
+        if self.ENVIRONMENT.lower() == "production" and (
+            self.SECRET_KEY == "dev-secret-change-in-production-at-least-32-chars"
+            or len(self.SECRET_KEY) < 32
+        ):
+            raise ValueError(
+                "SECRET_KEY must be set to a strong random value (>=32 chars) in production."
+            )
+        return self
 
     @property
     def cors_origins_list(self) -> list[str]:

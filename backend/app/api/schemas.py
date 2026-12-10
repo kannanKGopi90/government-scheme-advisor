@@ -3,9 +3,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, EmailStr, Field
 
-from app.domain.enums import UserRole
+from app.domain.enums import DocumentStatus, UserRole
 
 
 class RegisterRequest(BaseModel):
@@ -86,3 +86,61 @@ class SchemeListResponse(BaseModel):
     total: int
     page: int
     limit: int
+
+
+class SchemeCreateRequest(BaseModel):
+    title: str = Field(min_length=3, max_length=300)
+    slug: str | None = Field(default=None, max_length=180)
+    ministry: str | None = Field(default=None, max_length=200)
+    level: str = Field(default="central", pattern="^(central|state)$")
+    state: str | None = Field(default=None, max_length=100)
+    eligible_categories: list[str] = Field(default_factory=list)
+    eligible_occupations: list[str] = Field(default_factory=list)
+    eligible_genders: list[str] = Field(default_factory=list)
+    max_income: int | None = Field(default=None, ge=0)
+    min_age: int | None = Field(default=None, ge=0, le=120)
+    max_age: int | None = Field(default=None, ge=0, le=120)
+    official_url: AnyHttpUrl | None = None
+
+
+class SchemeUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=3, max_length=300)
+    ministry: str | None = Field(default=None, max_length=200)
+    level: str | None = Field(default=None, pattern="^(central|state)$")
+    state: str | None = Field(default=None, max_length=100)
+    eligible_categories: list[str] | None = None
+    eligible_occupations: list[str] | None = None
+    max_income: int | None = Field(default=None, ge=0)
+    is_active: bool | None = None
+
+
+class DocumentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    scheme_id: uuid.UUID
+    filename: str
+    file_size_bytes: int
+    page_count: int | None = None
+    chunk_count: int
+    embedding_model: str | None = None
+    status: DocumentStatus
+    error_message: str | None = None
+    indexed_at: datetime | None = None
+    created_at: datetime
+
+
+class DocumentListResponse(BaseModel):
+    items: list[DocumentResponse]
+    total: int
+    page: int
+    limit: int
+
+
+class EmbeddingsStatusResponse(BaseModel):
+    collection_points: int
+    queue_depth: int
+    pending_docs: int
+    processing_docs: int
+    indexed_docs: int
+    failed_docs: int
