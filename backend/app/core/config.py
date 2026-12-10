@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -44,14 +45,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> Settings:
-        if self.ENVIRONMENT.lower() == "production":
-            if (
-                self.SECRET_KEY == "dev-secret-change-in-production-at-least-32-chars"
-                or len(self.SECRET_KEY) < 32
-            ):
-                raise ValueError(
-                    "SECRET_KEY must be set to a strong random value (>=32 chars) in production."
-                )
+        if self.ENVIRONMENT.lower() == "production" and (
+            self.SECRET_KEY == "dev-secret-change-in-production-at-least-32-chars"
+            or len(self.SECRET_KEY) < 32
+        ):
+            raise ValueError(
+                "SECRET_KEY must be set to a strong random value (>=32 chars) in production."
+            )
         return self
 
     @property

@@ -38,7 +38,7 @@ async def rate_limit_auth(request: Request) -> None:
             await redis.aclose()
     except HTTPException:
         raise
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         logger.warning("Auth rate limiter bypassed (Redis unavailable): %s", exc)
 
 

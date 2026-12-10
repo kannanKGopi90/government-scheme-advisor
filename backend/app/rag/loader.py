@@ -31,7 +31,7 @@ def _ocr_page(pdf_bytes: bytes, page_number: int) -> str:
         if not images:
             return ""
         return pytesseract.image_to_string(images[0], lang="eng")
-    except Exception as exc:  # pragma: no cover - depends on system tesseract/poppler
+    except Exception as exc:  # noqa: BLE001, pragma: no cover - depends on system tesseract/poppler
         logger.warning("OCR fallback failed on page %s: %s", page_number, exc)
         return ""
 

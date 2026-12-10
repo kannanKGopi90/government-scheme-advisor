@@ -10,7 +10,6 @@ from fastapi import HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-
 from app.database.models import DocumentModel, SchemeModel
 from app.domain.enums import DocumentStatus
 from app.repositories.document_repo import DocumentRepository
