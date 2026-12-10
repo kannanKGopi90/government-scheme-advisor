@@ -57,3 +57,30 @@ export interface SchemeListResponse {
   page: number;
   limit: number;
 }
+
+export interface ChatSession {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Citation {
+  index: number;
+  chunk_id: string;
+  scheme_title: string | null;
+  document_id: string;
+  filename: string;
+  page_number: number;
+  section_title: string | null;
+  snippet: string;
+  relevance_score: number | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  citations: Citation[];
+  created_at: string;
+}

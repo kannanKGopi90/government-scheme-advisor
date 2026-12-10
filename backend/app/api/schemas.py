@@ -5,7 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from app.domain.enums import UserRole
+from app.domain.enums import MessageRole, UserRole
 
 
 class RegisterRequest(BaseModel):
@@ -86,3 +86,41 @@ class SchemeListResponse(BaseModel):
     total: int
     page: int
     limit: int
+
+
+class ChatSessionCreateRequest(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+
+
+class ChatSessionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class CitationResponse(BaseModel):
+    index: int
+    chunk_id: str
+    scheme_title: str | None = None
+    document_id: str
+    filename: str
+    page_number: int
+    section_title: str | None = None
+    snippet: str
+    relevance_score: float | None = None
+
+
+class ChatMessageRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=4000)
+    use_profile_filters: bool = True
+
+
+class ChatMessageResponse(BaseModel):
+    id: uuid.UUID
+    role: MessageRole
+    content: str
+    citations: list[CitationResponse] = Field(default_factory=list)
+    created_at: datetime
