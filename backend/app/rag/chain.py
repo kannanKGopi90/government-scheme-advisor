@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import AsyncGenerator
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
+from app.core.circuit_breaker import gemini_breaker
 from app.core.config import get_settings
 from app.database.models import UserProfileModel
 from app.rag.retriever import RetrievedChunk
 
+logger = logging.getLogger(__name__)
 _CITATION_RE = re.compile(r"\[(\d+)\]")
 
 SYSTEM_PROMPT = """You are an AI Government Scheme Advisor for India.
@@ -72,16 +75,11 @@ async def stream_rag_answer(
         )
         return
 
-    settings = get_settings()
-    llm = ChatGoogleGenerativeAI.model_validate(
-        {
-            "model": settings.GEMINI_CHAT_MODEL,
-            "google_api_key": settings.GEMINI_API_KEY,
-            "temperature": 0.1,
-            "streaming": True,
-        }
-    )
+    if not gemini_breaker.allow_request():
+        yield "The AI service is temporarily experiencing high load. Please try again in 30 seconds."
+        return
 
+    settings = get_settings()
     messages: list[BaseMessage] = [SystemMessage(content=SYSTEM_PROMPT)]
     for role, content in history[-6:]:
         if role == "user":
@@ -98,7 +96,47 @@ async def stream_rag_answer(
     )
     messages.append(HumanMessage(content=user_prompt))
 
-    async for chunk in llm.astream(messages):
-        delta = chunk.content
-        if isinstance(delta, str) and delta:
-            yield delta
+    primary_llm = ChatGoogleGenerativeAI.model_validate(
+        {
+            "model": settings.GEMINI_CHAT_MODEL,
+            "google_api_key": settings.GEMINI_API_KEY,
+            "temperature": 0.1,
+            "streaming": True,
+        }
+    )
+
+    emitted_any = False
+    try:
+        async for chunk in primary_llm.astream(messages):
+            delta = chunk.content
+            if isinstance(delta, str) and delta:
+                emitted_any = True
+                yield delta
+        gemini_breaker.record_success()
+    except Exception as primary_exc:  # noqa: BLE001
+        logger.warning(
+            "Primary model %s failed (%s); falling back to %s.",
+            settings.GEMINI_CHAT_MODEL,
+            primary_exc,
+            settings.GEMINI_FALLBACK_CHAT_MODEL,
+        )
+        if emitted_any:
+            yield "\n\n"
+        fallback_llm = ChatGoogleGenerativeAI.model_validate(
+            {
+                "model": settings.GEMINI_FALLBACK_CHAT_MODEL,
+                "google_api_key": settings.GEMINI_API_KEY,
+                "temperature": 0.1,
+                "streaming": True,
+            }
+        )
+        try:
+            async for chunk in fallback_llm.astream(messages):
+                delta = chunk.content
+                if isinstance(delta, str) and delta:
+                    yield delta
+            gemini_breaker.record_success()
+        except Exception as fallback_exc:  # noqa: BLE001
+            gemini_breaker.record_failure()
+            logger.error("Fallback model %s also failed: %s", settings.GEMINI_FALLBACK_CHAT_MODEL, fallback_exc)
+            yield "Unable to generate a response right now due to an upstream AI service error."

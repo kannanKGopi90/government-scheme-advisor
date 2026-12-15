@@ -29,8 +29,11 @@ export function CitizenLayout() {
               <Link to="/chat" className="hover:text-slate-900">
                 AI Advisor
               </Link>
+              <Link to="/eligibility" className="hover:text-slate-900">
+                Eligibility
+              </Link>
               <Link to="/profile" className="hover:text-slate-900">
-                Eligibility Profile
+                Profile
               </Link>
               {isAdmin && (
                 <Link to="/admin/documents" className="text-primary hover:underline">

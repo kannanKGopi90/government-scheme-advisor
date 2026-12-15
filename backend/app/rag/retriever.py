@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any
 
@@ -12,12 +13,16 @@ from qdrant_client.models import (
     MatchValue,
     Prefetch,
     Range,
+    SearchParams,
 )
 
+from app.core.circuit_breaker import qdrant_breaker
 from app.core.config import get_settings
 from app.database.models import UserProfileModel
 from app.rag.embeddings import build_sparse_vector, get_gemini_embeddings
 from app.repositories.qdrant_repo import get_qdrant_client
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(slots=True)
@@ -70,6 +75,10 @@ async def hybrid_search(
     top_k: int = 25,
 ) -> list[RetrievedChunk]:
     """Run Qdrant hybrid search (Gemini dense + BM25 sparse with RRF fusion)."""
+    if not qdrant_breaker.allow_request():
+        logger.warning("Qdrant circuit breaker is OPEN; returning empty candidates.")
+        return []
+
     settings = get_settings()
     embedder = get_gemini_embeddings()
     dense_query = await embedder.aembed_query(query)
@@ -79,6 +88,7 @@ async def hybrid_search(
     client = get_qdrant_client()
     try:
         if not await client.collection_exists(settings.QDRANT_COLLECTION_NAME):
+            qdrant_breaker.record_success()
             return []
 
         results = await client.query_points(
@@ -88,9 +98,15 @@ async def hybrid_search(
                 Prefetch(query=sparse_query, using="bm25", limit=top_k, filter=query_filter),
             ],
             query=FusionQuery(fusion=Fusion.RRF),
+            search_params=SearchParams(hnsw_ef=128, exact=False),
             limit=top_k,
             with_payload=True,
         )
+        qdrant_breaker.record_success()
+    except Exception as exc:  # noqa: BLE001
+        qdrant_breaker.record_failure()
+        logger.error("Qdrant hybrid_search failed: %s", exc)
+        return []
     finally:
         await client.close()
 

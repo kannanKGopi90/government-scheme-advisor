@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, rate_limit_chat
 from app.api.schemas import (
     ChatMessageRequest,
     ChatMessageResponse,
@@ -53,7 +53,7 @@ async def get_messages(
     return [ChatMessageResponse(**item) for item in items]
 
 
-@router.post("/sessions/{session_id}/messages")
+@router.post("/sessions/{session_id}/messages", dependencies=[Depends(rate_limit_chat)])
 async def send_message(
     session_id: uuid.UUID,
     payload: ChatMessageRequest,
