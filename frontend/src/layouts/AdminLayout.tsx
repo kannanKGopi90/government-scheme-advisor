@@ -10,6 +10,9 @@ export function AdminLayout() {
             <Link to="/admin/documents" className="text-sm text-slate-300 hover:text-white">
               Documents & Embeddings
             </Link>
+            <Link to="/admin/analytics" className="text-sm text-slate-300 hover:text-white">
+              Analytics
+            </Link>
             <Link to="/" className="text-sm text-slate-300 hover:text-white">
               Back to Citizen Portal
             </Link>

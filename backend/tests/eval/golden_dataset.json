@@ -1,0 +1,37 @@
+[
+  {
+    "id": "eval-pmkisan-01",
+    "question": "What is the annual financial benefit under PM-KISAN for small farmers?",
+    "expected_schemes": ["PM-KISAN"],
+    "state": "Maharashtra",
+    "annual_income": 150000
+  },
+  {
+    "id": "eval-pmay-02",
+    "question": "Am I eligible for housing subsidy under PMAY-G?",
+    "expected_schemes": ["Pradhan Mantri Awas Yojana"],
+    "state": "Kerala",
+    "annual_income": 180000
+  },
+  {
+    "id": "eval-pmjay-03",
+    "question": "How much health insurance coverage does Ayushman Bharat PM-JAY provide per family?",
+    "expected_schemes": ["Ayushman Bharat"],
+    "state": "All India",
+    "annual_income": 120000
+  },
+  {
+    "id": "eval-mudra-04",
+    "question": "What are the loan categories under Pradhan Mantri MUDRA Yojana for micro enterprises?",
+    "expected_schemes": ["MUDRA"],
+    "state": "Karnataka",
+    "annual_income": 300000
+  },
+  {
+    "id": "eval-negative-05",
+    "question": "Tell me about the fictional PM-XYZ Mars Colonization Grant.",
+    "expected_schemes": [],
+    "state": "All India",
+    "annual_income": 100000
+  }
+]
